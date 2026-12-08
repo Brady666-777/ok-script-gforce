@@ -711,6 +711,8 @@ class DeviceManager:
                 return [CHILD_SESSION]
             return [method_name(item) for item in (methods or ['Pynput']) if item]
         if kind == 'browser':
+            if (getattr(self, 'browser_config', None) or {}).get('input') == 'cloud-gaming':
+                return ['CloudGamingInteraction']
             return ['BrowserInteraction']
         if kind == 'adb':
             return ['ADBInteraction']
@@ -845,6 +847,10 @@ class DeviceManager:
         # Give the PC window tracker back first; the ChildSession capture swaps it out again.
         self._leave_child_session()
 
+        cloud_input = getattr(self.capture_method, '_cloud_interaction', None)
+        if cloud_input is not None and preferred['device'] != 'browser':
+            cloud_input.on_destroy()
+
         if preferred['device'] == 'windows':
             title = self.windows_capture_config.get('title')
             exe = self.windows_capture_config.get('exe')
@@ -861,14 +867,22 @@ class DeviceManager:
                 self.interaction.capture = self.capture_method
             preferred['connected'] = self.capture_method is not None and self.capture_method.connected()
         elif preferred['device'] == 'browser':
-            if not isinstance(self.capture_method, BrowserCaptureMethod):
+            if (not isinstance(self.capture_method, BrowserCaptureMethod)
+                    or getattr(self.capture_method, 'input_mode', None) != self.browser_config.get('input')):
                 if self.capture_method is not None:
                     self.capture_method.close()
                 self.capture_method = BrowserCaptureMethod(
                     self.browser_config, self.exit_event, global_config=self.global_config)
                 communicate.overlay_source_changed.emit()
-            if not isinstance(self.interaction, BrowserInteraction):
-                self.interaction = BrowserInteraction(self.capture_method)
+            interaction_class = BrowserInteraction
+            if self.browser_config.get('input') == 'cloud-gaming':
+                from ok.device.interaction_methods.cloud_gaming import CloudGamingInteraction
+                interaction_class = CloudGamingInteraction
+            if (type(self.interaction) is not interaction_class or self.interaction.capture is not self.capture_method
+                    or getattr(self.interaction, '_closed', False)):
+                if self.interaction is not None and hasattr(self.interaction, 'release_all'):
+                    self.interaction.on_destroy()
+                self.interaction = interaction_class(self.capture_method)
 
             if not self.capture_method.connected():
                 self.capture_method.start_browser()

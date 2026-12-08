@@ -1,0 +1,26 @@
+--- a/src/config.py
++++ b/src/config.py
+@@ -146,7 +146,10 @@
+         "start_exe": False,
+     },
+     "browser": {
+-        "url": "https://yh.wanmei.com/cloud/",
++        "url": "https://play.geforcenow.com/",
++        "input": "cloud-gaming",
++        "capture": "wgc",
++        "fake_pointer_lock": False,
+         "resolution": (1920, 1080),
+         "channels": ["msedge", "chrome", "chromium"],
+         "navigation_timeout": 120,
+--- a/src/tasks/BaseNTETask.py
++++ b/src/tasks/BaseNTETask.py
+@@ -317,6 +317,9 @@
+         if isinstance(self.executor.interaction, NTEInteraction):
+             self.bring_to_front(after_sleep=1)
+             return self.executor.interaction.move_mouse_relative(dx, dy)
++        from ok.device.interaction_methods.cloud_gaming import CloudGamingInteraction
++        if isinstance(self.executor.interaction, CloudGamingInteraction):
++            return self.executor.interaction.move_mouse_relative(dx, dy)
+ 
+     def get_char_box(self, index: int):
+         box = self.get_box_by_name(f"box_char_{index + 1}")

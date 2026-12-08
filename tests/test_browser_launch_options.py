@@ -119,6 +119,13 @@ class TestBrowserLaunchOptions(unittest.IsolatedAsyncioTestCase):
         self.context.add_init_script.assert_not_awaited()
         self.page.evaluate.assert_not_awaited()
 
+    async def test_cloud_uses_native_lock_wgc_and_separate_profile(self):
+        launch = await self.launch({'input': 'cloud-gaming'})
+        self.context.add_init_script.assert_not_awaited()
+        self.page.evaluate.assert_not_awaited()
+        self.wgc.assert_called_once()
+        self.assertTrue(launch.call_args.kwargs['user_data_dir'].endswith('playwright-cloud'))
+
 
 if __name__ == '__main__':
     unittest.main()

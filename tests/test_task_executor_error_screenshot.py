@@ -117,6 +117,22 @@ class TestErrorScreenshot(unittest.TestCase):
 
         self.assertEqual('error/error_DailyTask_Exception', error_screenshot_name(task, Exception('x')))
 
+    def test_task_exception_releases_inputs_before_executor_cleanup(self):
+        executor = self.make_executor()
+        release = Mock()
+        executor.device_manager.interaction.release_all = release
+        executor.next_frame = lambda time_out=None: None
+        self.run_task(executor, DailyTask(Mock(side_effect=RuntimeError('task failed'))))
+        release.assert_called_once_with()
+
+    def test_normal_task_completion_releases_inputs(self):
+        executor = self.make_executor()
+        release = Mock()
+        executor.device_manager.interaction.release_all = release
+        executor.next_frame = lambda time_out=None: None
+        self.run_task(executor, DailyTask(Mock()))
+        release.assert_called_once_with()
+
 
 if __name__ == '__main__':
     unittest.main()

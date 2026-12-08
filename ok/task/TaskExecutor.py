@@ -509,8 +509,14 @@ class TaskExecutor:
         if task is not None:
             if self.current_task != task:
                 raise Exception(f"Can only pause current task {self.current_task}")
+            on_pause = getattr(self.interaction, 'on_pause', None)
+            if on_pause is not None:
+                on_pause()
         elif not self.paused:
             self.paused = True
+            on_pause = getattr(self.interaction, 'on_pause', None)
+            if on_pause is not None:
+                on_pause()
             self._wake_executor()
             communicate.executor_paused.emit(self.paused)
             self.reset_scene(check_enabled=False)
@@ -531,6 +537,9 @@ class TaskExecutor:
             self.thread.start()
 
     def start(self):
+        on_resume = getattr(self.interaction, 'on_resume', None)
+        if on_resume is not None:
+            on_resume()
         with self.lock:
             self._start_thread_locked()
             if self.paused:
@@ -893,6 +902,12 @@ class TaskExecutor:
                 self.current_task = None
                 communicate.task.emit(None)
             finally:
+                release_all = getattr(self.interaction, 'release_all', None)
+                if release_all is not None:
+                    try:
+                        release_all()
+                    except Exception as error:
+                        logger.error(f'Failed to release task input: {error}')
                 self._finish_task(task, is_trigger_task)
         self.destroy()
 

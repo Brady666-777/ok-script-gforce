@@ -94,7 +94,11 @@ class BrowserCaptureMethod(BaseCaptureMethod):
 
     def __init__(self, config, exit_event, global_config=None):
         super().__init__()
+        if config.get('input') == 'cloud-gaming':
+            if config.get('fake_pointer_lock', False) or config.get('capture', 'wgc') != 'wgc':
+                raise ValueError('cloud-gaming requires native pointer lock and WGC capture')
         self.config = config
+        self.input_mode = config.get('input')
         self.exit_event = exit_event
         self.global_config = global_config
         self._audio_mute = None
@@ -178,7 +182,9 @@ class BrowserCaptureMethod(BaseCaptureMethod):
         args.append(f"--disable-features={','.join(disable_features)}")
         args.extend(self.config.get('args', []))
 
-        user_data_dir = os.path.join('cache', 'playwright')
+        # Separate profile prevents reusing pages previously patched with fake pointer lock.
+        cloud = self.config.get('input') == 'cloud-gaming'
+        user_data_dir = os.path.join('cache', 'playwright-cloud' if cloud else 'playwright')
 
         channels = self.config.get('channels', ['msedge', 'chrome', 'chromium'])
         for channel in channels:
@@ -200,7 +206,7 @@ class BrowserCaptureMethod(BaseCaptureMethod):
         if self.browser is None:
             raise Exception("Failed to launch system browser.")
 
-        fake_pointer_lock = self.config.get('fake_pointer_lock', True)
+        fake_pointer_lock = False if cloud else self.config.get('fake_pointer_lock', True)
         if fake_pointer_lock:
             await self.browser.add_init_script(script=f'({FAKE_POINTER_LOCK_JS})()')
         if self.capture_mode == 'webrtc':
@@ -359,6 +365,9 @@ class BrowserCaptureMethod(BaseCaptureMethod):
 
     def close(self):
         logger.info(f'BrowserCaptureMethod close browser')
+        cloud_input = getattr(self, '_cloud_interaction', None)
+        if cloud_input is not None:
+            cloud_input.on_destroy()
         if self._webrtc is not None:
             self._webrtc.close()
             self._webrtc = None

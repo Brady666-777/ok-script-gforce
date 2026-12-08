@@ -70,3 +70,8 @@ tmp_install/
 
 # Installed plugins and queued update/deletion data
 /ok_import/
+
+# Browser profiles may contain authentication data; never commit diagnostic runtime state.
+/cache/
+/tools/cache/
+/cloud-diagnostics/
