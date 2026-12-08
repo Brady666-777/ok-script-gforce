@@ -21,6 +21,6 @@
 +        from ok.device.interaction_methods.cloud_gaming import CloudGamingInteraction
 +        if isinstance(self.executor.interaction, CloudGamingInteraction):
 +            return self.executor.interaction.move_mouse_relative(dx, dy)
- 
+
      def get_char_box(self, index: int):
          box = self.get_box_by_name(f"box_char_{index + 1}")
